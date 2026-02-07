@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Brick Klin Coverage Dashboard</title>
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    .kpi-container { display: flex; justify-content: space-around; margin-bottom: 30px; }
+    .kpi { background: #f4f4f4; padding: 15px; border-radius: 8px; text-align: center; width: 18%; }
+    .chart-container { display: flex; flex-wrap: wrap; gap: 30px; }
+    .chart { flex: 1 1 45%; min-width: 400px; }
+    .slicer { margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+  <h1>District-wise Brick Klin Coverage Dashboard</h1>
+
+  <!-- Slicer -->
+  <div class="slicer">
+    <label for="districtSelect"><b>Filter by District:</b></label>
+    <select id="districtSelect">
+      <option value="All">All</option>
+      <option>Bannu</option>
+      <option>Charsadda</option>
+      <option>Dera Ismail Khan</option>
+      <option>Haripur</option>
+      <option>Lakki Marwat</option>
+      <option>Malakand</option>
+      <option>Mardan</option>
+      <option>Swabi</option>
+      <option>Tank</option>
+    </select>
+  </div>
+
+  <!-- KPI Section -->
+  <div class="kpi-container">
+    <div class="kpi"><h2 id="kpi1">0</h2><p>Total Target Klin's</p></div>
+    <div class="kpi"><h2 id="kpi2">0</h2><p>Total Covered Klin's</p></div>
+    <div class="kpi"><h2 id="kpi3">0%</h2><p>Overall Coverage %</p></div>
+    <div class="kpi"><h2 id="kpi4">0</h2><p>Functional Klin's</p></div>
+    <div class="kpi"><h2 id="kpi5">0</h2><p>Registered Klin's</p></div>
+  </div>
+
+  <!-- Charts -->
+  <div class="chart-container">
+    <div id="chart1" class="chart"></div>
+    <div id="chart2" class="chart"></div>
+    <div id="chart3" class="chart"></div>
+    <div id="chart4" class="chart"></div>
+    <div id="chart5" class="chart"></div>
+  </div>
+
+  <script>
+    // Dataset
+    const data = [
+      {district:"Bannu", target:100, covered:44, functional:24, nonfunctional:20, registered:9, nonregistered:35, operational:21, nonoperational:16},
+      {district:"Charsadda", target:18, covered:18, functional:10, nonfunctional:8, registered:11, nonregistered:7, operational:10, nonoperational:4},
+      {district:"Dera Ismail Khan", target:199, covered:47, functional:42, nonfunctional:5, registered:39, nonregistered:8, operational:38, nonoperational:4},
+      {district:"Haripur", target:45, covered:17, functional:8, nonfunctional:9, registered:14, nonregistered:3, operational:7, nonoperational:7},
+      {district:"Lakki Marwat", target:88, covered:26, functional:17, nonfunctional:9, registered:0, nonregistered:26, operational:5, nonoperational:2},
+      {district:"Malakand", target:1, covered:1, functional:1, nonfunctional:0, registered:0, nonregistered:1, operational:0, nonoperational:0},
+      {district:"Mardan", target:48, covered:17, functional:17, nonfunctional:0, registered:9, nonregistered:8, operational:11, nonoperational:0},
+      {district:"Swabi", target:11, covered:11, functional:8, nonfunctional:3, registered:7, nonregistered:4, operational:8, nonoperational:3},
+      {district:"Tank", target:24, covered:17, functional:10, nonfunctional:7, registered:1, nonregistered:16, operational:6, nonoperational:2}
+    ];
+
+    function updateDashboard(filter) {
+      let filtered = filter==="All" ? data : data.filter(d=>d.district===filter);
+
+      // KPIs
+      const totalTarget = filtered.reduce((a,b)=>a+b.target,0);
+      const totalCovered = filtered.reduce((a,b)=>a+b.covered,0);
+      const totalFunctional = filtered.reduce((a,b)=>a+b.functional,0);
+      const totalRegistered = filtered.reduce((a,b)=>a+b.registered,0);
+      const coveragePct = ((totalCovered/totalTarget)*100).toFixed(1);
+
+      document.getElementById("kpi1").innerText = totalTarget;
+      document.getElementById("kpi2").innerText = totalCovered;
+      document.getElementById("kpi3").innerText = coveragePct+"%";
+      document.getElementById("kpi4").innerText = totalFunctional;
+      document.getElementById("kpi5").innerText = totalRegistered;
+
+      // Chart 1: Coverage by District
+      Plotly.newPlot("chart1", [{
+        x: filtered.map(d=>d.district),
+        y: filtered.map(d=>d.covered),
+        type:"bar",
+        marker:{color:"steelblue"}
+      }], {title:"Covered Klin's by District"});
+
+      // Chart 2: Functional vs Non-Functional
+      Plotly.newPlot("chart2", [{
+        x: filtered.map(d=>d.district),
+        y: filtered.map(d=>d.functional),
+        name:"Functional",
+        type:"bar"
+      },{
+        x: filtered.map(d=>d.district),
+        y: filtered.map(d=>d.nonfunctional),
+        name:"Non-Functional",
+        type:"bar"
+      }], {barmode:"stack", title:"Functional vs Non-Functional Klin's"});
+
+      // Chart 3: Registered vs Non-Registered
+      Plotly.newPlot("chart3", [{
+        labels:["Registered","Non-Registered"],
+        values:[filtered.reduce((a,b)=>a+b.registered,0), filtered.reduce((a,b)=>a+b.nonregistered,0)],
+        type:"pie"
+      }], {title:"Registered vs Non-Registered Klin's"});
+
+      // Chart 4: Operational vs Non-Operational
+      Plotly.newPlot("chart4", [{
+        x: filtered.map(d=>d.district),
+        y: filtered.map(d=>d.operational),
+        name:"Operational",
+        type:"bar"
+      },{
+        x: filtered.map(d=>d.district),
+        y: filtered.map(d=>d.nonoperational),
+        name:"Non-Operational",
+        type:"bar"
+      }], {barmode:"group", title:"Operational Status by District"});
+
+      // Chart 5: Coverage Percentage
+      Plotly.newPlot("chart5", [{
+        x: filtered.map(d=>d.district),
+        y: filtered.map(d=>(d.covered/d.target*100).toFixed(1)),
+        type:"scatter",
+        mode:"lines+markers",
+        line:{color:"green"}
+      }], {title:"Coverage % by District"});
+    }
+
+    // Initial load
+    updateDashboard("All");
+
+    // Slicer event
+    document.getElementById("districtSelect").addEventListener("change", function(){
+      updateDashboard(this.value);
+    });
+  </script>
+</body>
+</html>
